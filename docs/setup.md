@@ -2,6 +2,21 @@
 
 Five minutes to a working pipeline. Maybe ten if you take `positioning.md` seriously, which you should.
 
+## The fast path: let the onboard skill do it
+
+```bash
+git clone https://github.com/[you]/content-pipelines
+cd content-pipelines
+npm install
+claude
+```
+
+In Claude Code, say: **"onboard me"**
+
+The skill interviews you about your positioning, suggests subreddits and RSS feeds based on your answers, and writes all the config files. Skip the rest of this document if that works for you.
+
+If you'd rather do it manually, read on.
+
 ## 1. Install
 
 ```bash

@@ -13,6 +13,7 @@ content-pipelines/
 │   ├── reddit/    → fetches curated subreddits via the public .json endpoints
 │   └── rss/       → classic feed parser for newsletters and blogs
 ├── .claude/skills/
+│   ├── onboard/         → interactive setup, walks you through positioning + configs
 │   ├── tweet-scorer/    → scores tweets against your positioning
 │   ├── reddit-scorer/   → scores Reddit threads against your positioning
 │   └── news-scorer/     → scores RSS articles for "practitioner take" potential
@@ -50,8 +51,19 @@ You open the inbox folder, see three to ten pre-ranked items with reasoning atta
 git clone https://github.com/[you]/content-pipelines
 cd content-pipelines
 npm install
-cp .env.example .env                                    # add XAI_API_KEY for Twitter
-cp positioning.example.md positioning.md                 # fill in your brand & audience
+```
+
+Then open Claude Code in the repo and say:
+
+> onboard me
+
+The `onboard` skill walks you through positioning, picks subreddits and RSS feeds based on your audience, and writes all the config files for you. Five to ten minutes, no template-staring.
+
+If you'd rather set it up manually, the templates are all there:
+
+```bash
+cp .env.example .env                                       # add XAI_API_KEY for Twitter
+cp positioning.example.md positioning.md                   # fill in your brand & audience
 cp pipelines/twitter/prompt.example.txt pipelines/twitter/prompt.txt
 cp pipelines/reddit/config.example.json pipelines/reddit/config.json
 cp pipelines/rss/config.example.json pipelines/rss/config.json
