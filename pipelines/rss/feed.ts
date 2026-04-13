@@ -254,7 +254,7 @@ function sleep(ms: number): Promise<void> {
 async function fetchFeed(feed: FeedConfig, maxAgeHours: number, maxItems: number): Promise<ParsedArticle[]> {
   const response = await fetch(feed.url, {
     headers: {
-      'User-Agent': 'content-pipelines-rss/1.0',
+      'User-Agent': 'claude-content-rss/1.0',
       'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml',
     },
     signal: AbortSignal.timeout(15_000),

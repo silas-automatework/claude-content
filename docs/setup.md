@@ -5,8 +5,8 @@ Five minutes to a working pipeline. Maybe ten if you take `positioning.md` serio
 ## The fast path: let the onboard skill do it
 
 ```bash
-git clone https://github.com/[you]/content-pipelines
-cd content-pipelines
+git clone https://github.com/silas-automatework/claude-content
+cd claude-content
 npm install
 claude
 ```
@@ -20,8 +20,8 @@ If you'd rather do it manually, read on.
 ## 1. Install
 
 ```bash
-git clone https://github.com/[you]/content-pipelines
-cd content-pipelines
+git clone https://github.com/silas-automatework/claude-content
+cd claude-content
 npm install
 ```
 
@@ -119,8 +119,8 @@ Drop the pipelines into a cron. Two-stage pattern (collect first, evaluate after
 
 ```cron
 # Monday and Thursday: collect at 8:00, evaluate at 8:10
-0  8 * * 1,4 cd /path/to/content-pipelines && npm run collect-all  >> /tmp/content-pipelines.log 2>&1
-10 8 * * 1,4 cd /path/to/content-pipelines && npm run evaluate-all >> /tmp/content-pipelines.log 2>&1
+0  8 * * 1,4 cd /path/to/claude-content && npm run collect-all  >> /tmp/claude-content.log 2>&1
+10 8 * * 1,4 cd /path/to/claude-content && npm run evaluate-all >> /tmp/claude-content.log 2>&1
 ```
 
 ## Troubleshooting

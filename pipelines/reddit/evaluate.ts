@@ -152,9 +152,9 @@ function sleep(ms: number): Promise<void> {
 function loadUserAgent(): string {
   try {
     const config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf-8'));
-    return config.user_agent || 'content-pipelines/1.0';
+    return config.user_agent || 'claude-content/1.0';
   } catch {
-    return 'content-pipelines/1.0';
+    return 'claude-content/1.0';
   }
 }
 

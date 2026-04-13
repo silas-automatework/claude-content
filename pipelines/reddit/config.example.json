@@ -6,7 +6,7 @@
     { "name": "automation", "sort": "top", "time": "week", "limit": 20 },
     { "name": "consulting", "sort": "top", "time": "week", "limit": 15 }
   ],
-  "user_agent": "node:content-pipelines:v1.0 (by /u/your-reddit-username)",
+  "user_agent": "node:claude-content:v1.0 (by /u/your-reddit-username)",
   "request_delay_ms": 3000,
   "min_score": 10,
   "min_comments": 3

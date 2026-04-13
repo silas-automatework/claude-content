@@ -7,7 +7,7 @@ This is the system that powers my LinkedIn content. The collection part is easy.
 ## What's in the box
 
 ```
-content-pipelines/
+claude-content/
 ├── pipelines/
 │   ├── twitter/   → asks Grok (via xAI API) to find tweets matching your prompt
 │   ├── reddit/    → fetches curated subreddits via the public .json endpoints
@@ -66,8 +66,8 @@ You open `inbox/<source>/` and see a folder of markdown briefs sorted by score. 
 ## Setup
 
 ```bash
-git clone https://github.com/[you]/content-pipelines
-cd content-pipelines
+git clone https://github.com/silas-automatework/claude-content
+cd claude-content
 npm install
 ```
 

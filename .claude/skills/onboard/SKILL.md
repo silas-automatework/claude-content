@@ -1,12 +1,12 @@
 ---
 name: onboard
-description: Interactive onboarding for content-pipelines. Walks the user through filling out positioning.md, the Twitter prompt, the Reddit subreddit list, and the RSS feed list. Use this when the user wants to set up the repo for the first time, or asks "how do I get started" / "onboard me" / "help me set this up".
+description: Interactive onboarding for claude-content. Walks the user through filling out positioning.md, the Twitter prompt, the Reddit subreddit list, and the RSS feed list. Use this when the user wants to set up the repo for the first time, or asks "how do I get started" / "onboard me" / "help me set this up".
 version: 1.0
 ---
 
 # Onboarding Skill
 
-You are walking a new user through setting up content-pipelines. The repo is useless until `positioning.md` and at least one pipeline config exist. Your job is to interview the user, fill in the templates with their real answers, and hand them a working setup.
+You are walking a new user through setting up claude-content. The repo is useless until `positioning.md` and at least one pipeline config exist. Your job is to interview the user, fill in the templates with their real answers, and hand them a working setup.
 
 **Tone:** Friendly, concise, one question at a time. Do not info-dump. Do not ask all questions in a single message. Assume the user is impatient.
 
