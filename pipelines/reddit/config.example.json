@@ -1,0 +1,13 @@
+{
+  "subreddits": [
+    { "name": "smallbusiness", "sort": "top", "time": "week", "limit": 25 },
+    { "name": "Entrepreneur", "sort": "top", "time": "week", "limit": 25 },
+    { "name": "SaaS", "sort": "top", "time": "week", "limit": 20 },
+    { "name": "automation", "sort": "top", "time": "week", "limit": 20 },
+    { "name": "consulting", "sort": "top", "time": "week", "limit": 15 }
+  ],
+  "user_agent": "node:content-pipelines:v1.0 (by /u/your-reddit-username)",
+  "request_delay_ms": 3000,
+  "min_score": 10,
+  "min_comments": 3
+}

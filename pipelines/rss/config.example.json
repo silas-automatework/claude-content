@@ -1,0 +1,31 @@
+{
+  "feeds": [
+    {
+      "url": "https://simonwillison.net/atom/everything/",
+      "name": "Simon Willison",
+      "category": "practitioner",
+      "language": "en"
+    },
+    {
+      "url": "https://www.oneusefulthing.org/feed",
+      "name": "One Useful Thing",
+      "category": "strategy",
+      "language": "en"
+    },
+    {
+      "url": "https://importai.substack.com/feed",
+      "name": "Import AI",
+      "category": "strategy",
+      "language": "en"
+    },
+    {
+      "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+      "name": "TechCrunch AI",
+      "category": "news",
+      "language": "en"
+    }
+  ],
+  "request_delay_ms": 2000,
+  "max_age_hours": 168,
+  "max_items_per_feed": 15
+}

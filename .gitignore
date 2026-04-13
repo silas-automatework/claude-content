@@ -1,0 +1,9 @@
+node_modules/
+.env
+inbox/
+positioning.md
+pipelines/twitter/prompt.txt
+pipelines/reddit/config.json
+pipelines/rss/config.json
+*.log
+.DS_Store

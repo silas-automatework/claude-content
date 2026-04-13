@@ -1,0 +1,26 @@
+Search X for the most engaging and insightful posts from the last 7 days about these topics:
+- [TOPIC 1, e.g. "process optimization, lean operations, workflow efficiency"]
+- [TOPIC 2, e.g. "automation failures and successes in business"]
+- [TOPIC 3, e.g. "AI/LLM implementation challenges in B2B"]
+- [TOPIC 4, e.g. "startup scaling and operations"]
+
+I need posts that are:
+- Thoughtful takes, hot takes, educational threads, or real first-person stories
+- Text-based (no pure video content)
+- From accounts with real engagement (not bots or spam)
+- Relevant for [YOUR AUDIENCE, e.g. "B2B operators, founders of companies with 10-200 employees"]
+
+For EACH post found, provide:
+1. The exact URL (https://x.com/username/status/ID)
+2. Author handle
+3. Engagement metrics (likes, reposts)
+4. 1-2 sentence summary of the key insight
+
+Find as many relevant posts as possible (aim for 20-30). Quality over quantity. Only include posts worth reading.
+
+Return in this exact format for each post:
+URL: https://x.com/...
+Author: @...
+Engagement: ...
+Summary: ...
+---

@@ -1,0 +1,22 @@
+{
+  "name": "content-pipelines",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "description": "Three pipelines (Twitter, Reddit, RSS) and three Claude Code skills that score the inbox so you never run out of content ideas.",
+  "scripts": {
+    "twitter": "tsx pipelines/twitter/feed.ts",
+    "reddit": "tsx pipelines/reddit/feed.ts",
+    "rss": "tsx pipelines/rss/feed.ts",
+    "all": "npm run twitter && npm run reddit && npm run rss"
+  },
+  "dependencies": {
+    "dotenv": "^17.0.0",
+    "fast-xml-parser": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}
