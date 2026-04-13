@@ -67,9 +67,14 @@ function scanUnreacted(): UnreactedBrief[] {
         ? data['rating']
         : 0;
 
+    const rawDate = data['date'];
+    const dateStr = rawDate instanceof Date
+      ? rawDate.toISOString().split('T')[0]
+      : (rawDate || '');
+
     unreacted.push({
       file,
-      date: data['date'] || '',
+      date: dateStr,
       url: data['url'] || '',
       score,
       scoring_breakdown: data['scoring_breakdown'] || '',

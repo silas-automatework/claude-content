@@ -7,3 +7,4 @@ pipelines/reddit/config.json
 pipelines/rss/config.json
 *.log
 .DS_Store
+package-lock.json

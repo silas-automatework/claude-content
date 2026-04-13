@@ -179,6 +179,7 @@ const xmlParser = new XMLParser({
   attributeNamePrefix: '@_',
   textNodeName: '#text',
   isArray: (name) => ['item', 'entry'].includes(name),
+  processEntities: false,
 });
 
 function parseRssFeed(xml: string): ParsedArticle[] {
