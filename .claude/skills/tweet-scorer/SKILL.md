@@ -65,12 +65,8 @@ A tweet can be on-topic and still score low if there's no original angle. A twee
 
 Only fill fields that have actual substance. No placeholders.
 
-## How to invoke
+## How this skill is used
 
-From the project root:
+You don't normally invoke this skill directly. The Twitter evaluator (`pipelines/twitter/evaluate.ts`) reads this file, embeds it as context together with `positioning.md`, batches unscored tweets, and calls `claude -p --output-format json` with the resulting prompt. The agent on the receiving end of that pipe (you) follows these criteria and returns a JSON array of scores.
 
-```bash
-claude -p "Use the tweet-scorer skill to score all unscored items in inbox/twitter/feed.csv"
-```
-
-This runs headless via the Claude Code subscription. No API tokens consumed.
+The user runs `npm run evaluate-twitter` and the orchestration is automatic. No API tokens, runs through the user's Claude Code subscription.

@@ -1,6 +1,6 @@
 # Content Pipelines
 
-> Never run out of content ideas. Three pipelines pull raw material from Twitter, Reddit, and RSS every morning. Three Claude Code skills score the inbox against your positioning. You wake up to a pre-ranked list of what's worth writing about.
+> Never run out of content ideas. Three pipelines pull raw material from Twitter, Reddit, and RSS every morning. Three Claude Code skills score the inbox against your positioning. You wake up to a folder of pre-ranked briefs with a hook, an angle, and a reason to write.
 
 This is the system that powers my LinkedIn content. The collection part is easy. Anyone can build an RSS reader. The leverage is in the scoring layer: skills that know your positioning, your audience, and your taste, so you don't open a folder of 200 tweets every morning and quit.
 
@@ -14,36 +14,54 @@ content-pipelines/
 │   └── rss/       → classic feed parser for newsletters and blogs
 ├── .claude/skills/
 │   ├── onboard/         → interactive setup, walks you through positioning + configs
-│   ├── tweet-scorer/    → scores tweets against your positioning
-│   ├── reddit-scorer/   → scores Reddit threads against your positioning
-│   └── news-scorer/     → scores RSS articles for "practitioner take" potential
+│   ├── tweet-scorer/    → scoring criteria for tweets
+│   ├── reddit-scorer/   → scoring criteria for Reddit threads
+│   └── news-scorer/     → scoring criteria for RSS articles
 ├── positioning.example.md   → fill this in once, the scorers load it every run
-└── inbox/                   → CSV + JSON output, gitignored
+└── inbox/                   → CSVs + scored markdown briefs, gitignored
 ```
 
 ## How it works
 
-**Step 1: Collection (3 pipelines, fully automated):**
+Two stages: **collection** (cheap, fast, just HTTP) and **evaluation** (Claude Code reads each item, scores it, writes a brief if it's worth writing about).
+
+### Stage 1: Collection
+
+```bash
+npm run twitter-feed     # asks Grok to find tweets via xAI API
+npm run reddit-feed      # hits public .json endpoints of your subreddits
+npm run rss-feed         # parses your RSS/Atom feeds
+```
+
+Each script appends new items to `inbox/<source>/feed.csv` and skips duplicates. Run them on a cron and you have a steady stream of raw material.
 
 - **Twitter** runs through Grok via the xAI Responses API with the `x_search` tool. Grok is the only model with native access to live X. You write a prompt describing what you're looking for, Grok runs the search and returns the posts.
 - **Reddit** uses the public `.json` endpoints. No API key, no OAuth. Pick your subreddits in `config.json` and it fetches the top N posts per sub.
 - **RSS** is a classic XML feed parser. Drop URLs into `config.json`, get articles back.
 
-All three deduplicate against the local CSV so you can run them on a cron without re-collecting the same items.
-
-**Step 2: Scoring (3 Claude Code skills, runs through your subscription):**
-
-Each scorer is a Claude Code skill that knows your positioning, your audience, and your tone of voice (from `positioning.md`). You invoke them headless via `claude -p`, which runs through your Claude Code subscription. **No API tokens consumed**. You can score hundreds of items per day at zero marginal cost.
+### Stage 2: Evaluation
 
 ```bash
-claude -p "Use the tweet-scorer skill to score all unscored items in inbox/twitter/feed.csv"
+npm run evaluate-twitter
+npm run evaluate-reddit
+npm run evaluate-rss
 ```
 
-The scorer reads the CSV, evaluates each item across six dimensions (relevance, original angle, identification, shareability, content potential, framework fit), writes the score back, and dumps a JSON brief for any item above threshold.
+Each evaluator is a TypeScript orchestrator that:
 
-**Step 3: You pick:**
+1. Reads unscored rows from the CSV
+2. Enriches them where useful (Reddit fetches full text + top comments via `.json`)
+3. Embeds the matching `SKILL.md` plus your `positioning.md` into a prompt
+4. Pipes that into `claude -p --output-format json` (headless mode)
+5. Parses the returned JSON array of scores
+6. For every item above the threshold: writes a markdown brief to `inbox/<source>/` with frontmatter (`status: raw`, `score`, `reaction_written: false`) and sections for context, content idea, and reaction angles
+7. Marks the CSV row as `scored=true` with the score
 
-You open the inbox folder, see three to ten pre-ranked items with reasoning attached, and pick the one you want to write about. No more morning scroll-paralysis.
+**No API tokens consumed.** `claude -p` runs through your local Claude Code subscription, so you can score hundreds of items per week at zero marginal cost.
+
+### Stage 3: You pick
+
+You open `inbox/<source>/` and see a folder of markdown briefs sorted by score. Each one has a context note, a content idea, and a list of reaction angles. Pick one, write the post, set `reaction_written: true` in the frontmatter (or use `npm run unreacted-<source>` to see what's still open).
 
 ## Setup
 
@@ -59,7 +77,7 @@ Then open Claude Code in the repo and say:
 
 The `onboard` skill walks you through positioning, picks subreddits and RSS feeds based on your audience, and writes all the config files for you. Five to ten minutes, no template-staring.
 
-If you'd rather set it up manually, the templates are all there:
+If you'd rather set it up manually:
 
 ```bash
 cp .env.example .env                                       # add XAI_API_KEY for Twitter
@@ -69,16 +87,18 @@ cp pipelines/reddit/config.example.json pipelines/reddit/config.json
 cp pipelines/rss/config.example.json pipelines/rss/config.json
 ```
 
-Then run a pipeline:
+Then run the full pipeline once:
 
 ```bash
-npm run twitter   # or: reddit, rss, all
+npm run all   # collects from all 3 sources, then evaluates everything
 ```
 
-And score the inbox:
+Or step by step:
 
 ```bash
-claude -p "Use the tweet-scorer skill on inbox/twitter/feed.csv"
+npm run reddit-feed       # collect
+npm run evaluate-reddit   # score
+npm run unreacted-reddit  # see what's worth writing about
 ```
 
 Full setup walkthrough in [docs/setup.md](docs/setup.md).
@@ -87,7 +107,7 @@ Full setup walkthrough in [docs/setup.md](docs/setup.md).
 
 - Node.js 20+
 - An xAI API key (only for the Twitter pipeline. Reddit and RSS need nothing)
-- A Claude Code subscription (for running the scorers headless via `claude -p`)
+- A Claude Code subscription (the evaluators call `claude -p` headless to score, no API tokens)
 
 ## The honest part
 
@@ -95,4 +115,4 @@ Pipelines without the scoring layer are just a fancier RSS reader. The real valu
 
 ## Who built this
 
-Built by [Silas Schüttel](https://automatework.de). I run an AI & automation consultancy and use this system to source the content for my own LinkedIn presence. If you build something useful with it, I'd love to hear about it.
+Built by [Silas Schüttel](https://automatework.de). I run an AI & automation consultancy and use this exact system (with my own positioning) to source the content for my own LinkedIn presence. If you build something useful with it, I'd love to hear about it.

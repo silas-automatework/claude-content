@@ -33,7 +33,7 @@ cp positioning.example.md positioning.md
 
 Open `positioning.md` and fill it in. **Be specific.** "B2B founders" is too vague. "Founders of 10-50 employee German service businesses who can't take a vacation" is useful.
 
-The scorer skills load this file every time they run. Vague positioning = vague scoring = the same overwhelm you're trying to escape.
+The evaluators load this file every time they run. Vague positioning = vague scoring = the same overwhelm you're trying to escape.
 
 ## 3. Configure each pipeline
 
@@ -69,46 +69,59 @@ cp pipelines/rss/config.example.json pipelines/rss/config.json
 
 No keys needed. The included examples are decent starters for tech/AI; replace with your own.
 
-## 4. Run a pipeline
+## 4. Collect
 
 ```bash
-npm run twitter
-# or: npm run reddit
-# or: npm run rss
-# or: npm run all
+npm run twitter-feed     # or: reddit-feed, rss-feed
+npm run collect-all      # all three
 ```
 
-Each run appends new items to `inbox/<source>/feed.csv` and skips duplicates.
+Each run appends new items to `inbox/<source>/feed.csv` and skips duplicates. This stage is just HTTP, no Claude involved.
 
-## 5. Score the inbox
+## 5. Evaluate
 
-You need [Claude Code](https://docs.claude.com/claude-code) installed. Then from the project root:
+You need [Claude Code](https://docs.claude.com/claude-code) installed and signed in.
 
 ```bash
-claude -p "Use the tweet-scorer skill to score all unscored items in inbox/twitter/feed.csv"
+npm run evaluate-twitter      # or: evaluate-reddit, evaluate-rss
+npm run evaluate-all          # all three
 ```
 
-Or for the other two:
+What happens during evaluation:
+
+1. The evaluator reads unscored rows from the CSV
+2. For Reddit, it also fetches full post text and top comments via the public `.json` endpoint
+3. It builds a prompt that embeds the matching `SKILL.md` and your `positioning.md`
+4. It pipes that prompt into `claude -p --output-format json` (Claude Code in headless mode)
+5. The headless Claude session reads the prompt, scores each item, returns a JSON array
+6. For every item above the threshold, the evaluator writes a markdown brief to `inbox/<source>/<date>-<slug>.md` with a structured frontmatter and sections for context, content idea, and reaction angles
+7. The CSV is updated with the score and `scored=true`
+
+**No API tokens consumed.** The evaluators run through your local Claude Code subscription.
+
+Default thresholds (override via env var):
+
+- Twitter: `SCORE_THRESHOLD_TWITTER=6`
+- Reddit: `SCORE_THRESHOLD_REDDIT=7`
+- RSS: `SCORE_THRESHOLD_RSS=8`
+
+## 6. Browse the briefs
 
 ```bash
-claude -p "Use the reddit-scorer skill on inbox/reddit/feed.csv"
-claude -p "Use the news-scorer skill on inbox/rss/feed.csv"
+npm run unreacted-twitter     # or: unreacted-reddit, unreacted-rss
 ```
 
-Claude Code auto-loads the SKILL.md files in `.claude/skills/`. The scoring runs through your Claude Code subscription. No API tokens consumed.
+Lists every brief in the inbox where `reaction_written: false`, sorted by score, with the body of the brief. Pick one, write a post, then either delete the brief or set `reaction_written: true` in the frontmatter.
 
-After scoring, the CSV has a `score` column filled in for each row, and any item above threshold also gets a JSON brief saved next to the CSV.
+## 7. Automate it (optional)
 
-## 6. Automate it (optional)
-
-Drop the pipelines into a cron:
+Drop the pipelines into a cron. Two-stage pattern (collect first, evaluate after a short delay) so collection doesn't block on the slower Claude calls:
 
 ```cron
-# Every weekday morning at 7am
-0 7 * * 1-5 cd /path/to/content-pipelines && npm run all >> /tmp/content-pipelines.log 2>&1
+# Monday and Thursday: collect at 8:00, evaluate at 8:10
+0  8 * * 1,4 cd /path/to/content-pipelines && npm run collect-all  >> /tmp/content-pipelines.log 2>&1
+10 8 * * 1,4 cd /path/to/content-pipelines && npm run evaluate-all >> /tmp/content-pipelines.log 2>&1
 ```
-
-You can also chain the scorer into the cron, but most people prefer to run scoring manually so they can read the briefs the same morning.
 
 ## Troubleshooting
 
@@ -118,6 +131,10 @@ You can also chain the scorer into the cron, but most people prefer to run scori
 
 **`XAI_API_KEY not set`** means you didn't fill in `.env`. The Twitter pipeline needs a Grok API key; Reddit and RSS do not.
 
-**`positioning.md does not exist`** (from a scorer) means you should copy `positioning.example.md` to `positioning.md` and fill it in. Without it, scoring is meaningless and the scorer will refuse to run.
+**`positioning.md not found`** (from an evaluator) means you should copy `positioning.example.md` to `positioning.md` and fill it in. Without it, scoring is meaningless and the evaluator will refuse to run.
+
+**`Could not parse Claude response as JSON`** usually means the headless Claude session returned prose instead of a JSON array. Re-run; if it persists, check that your `positioning.md` is well-formed and not enormous.
 
 **Reddit returns 429 (rate limited)** means you should bump `request_delay_ms` in `config.json`. Reddit's public endpoints are generous but not infinite.
+
+**`claude: command not found`** means Claude Code isn't installed or isn't in your PATH. See https://docs.claude.com/claude-code for installation.

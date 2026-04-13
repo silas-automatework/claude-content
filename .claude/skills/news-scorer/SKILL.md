@@ -66,10 +66,8 @@ If **non-expert readability = 0**, the maximum total score is **5**, even if all
 
 Only fill fields with actual substance. No placeholders.
 
-## How to invoke
+## How this skill is used
 
-```bash
-claude -p "Use the news-scorer skill to score all unscored items in inbox/rss/feed.csv"
-```
+You don't normally invoke this skill directly. The RSS evaluator (`pipelines/rss/evaluate.ts`) reads this file, embeds it as context together with `positioning.md`, batches unscored articles, and calls `claude -p --output-format json` with the resulting prompt. The agent on the receiving end of that pipe (you) follows these criteria and returns a JSON array of scores.
 
-Runs headless via Claude Code subscription. No API tokens consumed.
+The user runs `npm run evaluate-rss` and the orchestration is automatic. No API tokens, runs through the user's Claude Code subscription.
