@@ -2,15 +2,12 @@
 
 ## What this repo is
 
-A standalone toolkit: three content collection pipelines (Twitter via Grok, Reddit via public JSON, RSS via XML) plus three TypeScript orchestrators that score the inbox by piping each item through `claude -p` headless mode with the matching scorer skill embedded as context.
-
-The repo is a lead magnet. It should be self-explanatory and run cleanly without any of the original author's internal data.
+Ein standalone Toolkit: drei Content-Collection-Pipelines (Twitter via Grok, Reddit via public JSON, RSS via XML), drei Scorer, ein Topic-Generator und ein LinkedIn-Writer. Von der Quelle bis zum fertigen Post.
 
 ## Hard rules
 
-- **Never commit `positioning.md`, `prompt.txt`, `config.json`, `inbox/`, or `.env`.** Those are user-specific. Only the `.example.*` versions are tracked. The `.gitignore` already enforces this. Don't relax it.
-- **Don't add the original author's brand details, ICPs, or framework names anywhere in this repo.** Everything must read as generic-but-useful, with placeholders the user fills in.
-- **Don't pull in dependencies from any parent monorepo.** This repo must build and run standalone.
+- **Never commit `positioning.md`, `prompt.txt`, `config.json`, `inbox/`, `content/` (except TEMPLATE.md), or `.env`.** Those are user-specific. Only the `.example.*` versions are tracked. The `.gitignore` already enforces this. Don't relax it.
+- **This repo must build and run standalone.** No external dependencies beyond what's in package.json.
 
 ## Repo layout
 
@@ -19,14 +16,26 @@ pipelines/
   twitter/{feed.ts, evaluate.ts, prompt.example.txt}
   reddit/{feed.ts, evaluate.ts, config.example.json}
   rss/{feed.ts, evaluate.ts, config.example.json}
-  _shared/unreacted.ts
+  _shared/
+    unreacted.ts              # Inbox-Scanner mit briefed_at-Tracking
+    sync-used.ts              # Inbox-Briefs als verbraucht markieren
+    status.ts                 # Pipeline-Überblick
 .claude/skills/
   onboard/SKILL.md            # interactive setup
   tweet-scorer/SKILL.md       # embedded by pipelines/twitter/evaluate.ts
   reddit-scorer/SKILL.md      # embedded by pipelines/reddit/evaluate.ts
   news-scorer/SKILL.md        # embedded by pipelines/rss/evaluate.ts
+  topic-generator/SKILL.md    # Content-Ideation aus Inbox
+  linkedin-writer/SKILL.md    # LinkedIn Post schreiben
+    _reference/               # Hook-Frameworks, Storytelling, LinkedIn-Essentials
+docs/
+  setup.md                    # Setup-Anleitung
+  content-strategy.md         # Funnel, Kategorien, Rotation
+  content-formats.md          # Wiederholbare Formate
 positioning.example.md        # template the user fills in
 inbox/                        # CSVs + scored markdown briefs, gitignored
+content/                      # geschriebene Posts, gitignored
+  TEMPLATE.md                 # Post-Template (tracked)
 ```
 
 ## How the pieces fit
@@ -65,12 +74,43 @@ Keep dependencies minimal. Current footprint: `dotenv`, `fast-xml-parser`, `gray
 
 Normally evaluation runs via `npm run evaluate-<source>`. If the user explicitly wants to score a single item by hand (debugging a brief, testing a scoring change), read the relevant `SKILL.md` and `positioning.md`, apply the criteria, and return a JSON object matching the format in the SKILL.md.
 
+## Content-Erstellung
+
+Der Weg von der Inbox zum fertigen Post:
+
+1. **Pipelines sammeln + bewerten** — `npm run all` (headless, läuft unter cron)
+2. **Topics vorschlagen** — `topic-generator` Skill scannt Inbox, schlägt 5-10 Ideen vor
+3. **Post schreiben** — `linkedin-writer` Skill entwickelt Hooks, schreibt den Post
+4. **Inbox synchronisieren** — `npm run sync-used-apply` markiert verbrauchte Briefs
+5. **Überblick** — `npm run status` zeigt Pipeline-Zustand
+
+### When the user asks for topic ideas
+
+Trigger den `topic-generator` Skill. Er scannt die Inbox, lädt `positioning.md` + Strategy-Docs, prüft Rotation, und präsentiert Vorschläge mit Format + Funnel + Source.
+
+### When the user asks to write a post
+
+Trigger den `linkedin-writer` Skill. Er nimmt Topic/Source, entwickelt Hooks, schreibt den Post unter Verwendung von `positioning.md` für TOV, und speichert nach `content/<date>-<slug>/post.md`.
+
+### Frontmatter-Konventionen
+
+**Inbox-Briefs:**
+- `status: raw` — verfügbar für Topic-Generator
+- `status: used` — bereits in einem Post verarbeitet
+- `reaction_written: true` — Reaction wurde geschrieben
+- `briefed_at: YYYY-MM-DD` — wurde dem User bereits angezeigt (unreacted.ts)
+
+**Content-Posts:**
+- `status: draft` — Entwurf
+- `status: published` — veröffentlicht
+- `source_files: [...]` — Pfade zu Inbox-Briefs (für sync-used)
+
 ## When the user asks "how do I get started"
 
 Tell them to run `npm install` and then say "onboard me" inside Claude Code in the repo. The `onboard` skill walks them through positioning, picks subreddits and RSS feeds based on their answers, and writes all the config files. Don't make them stare at empty templates.
 
 ## What this repo is NOT
 
-- Not a content management system. It collects, scores, and produces briefs; it does not write posts or publish.
 - Not a Twitter scraper. It uses xAI's official API (Grok with `x_search` tool).
 - Not an opinion on what good content is. That lives in `positioning.md`, which the user owns.
+- Not a publishing tool. It helps you write posts; you publish them yourself.

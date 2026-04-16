@@ -1,24 +1,30 @@
 # Content Pipelines
 
-> Never run out of content ideas. Three pipelines pull raw material from Twitter, Reddit, and RSS every morning. Three Claude Code skills score the inbox against your positioning. You wake up to a folder of pre-ranked briefs with a hook, an angle, and a reason to write.
+> Never run out of content ideas. Three pipelines pull raw material from Twitter, Reddit, and RSS every morning. Three Claude Code skills score the inbox against your positioning. A topic generator picks the best candidates. A LinkedIn writer turns them into posts. From raw feed to finished draft, inside Claude Code.
 
-This is the system that powers my LinkedIn content. The collection part is easy. Anyone can build an RSS reader. The leverage is in the scoring layer: skills that know your positioning, your audience, and your taste, so you don't open a folder of 200 tweets every morning and quit.
+The collection part is easy. Anyone can build an RSS reader. The leverage is in the scoring layer and the writing skills: they know your positioning, your audience, and your taste, so you don't open a folder of 200 tweets every morning and quit.
 
 ## What's in the box
 
 ```
 claude-content/
 ├── pipelines/
-│   ├── twitter/   → asks Grok (via xAI API) to find tweets matching your prompt
-│   ├── reddit/    → fetches curated subreddits via the public .json endpoints
-│   └── rss/       → classic feed parser for newsletters and blogs
+│   ├── twitter/         → asks Grok (via xAI API) to find tweets matching your prompt
+│   ├── reddit/          → fetches curated subreddits via the public .json endpoints
+│   ├── rss/             → classic feed parser for newsletters and blogs
+│   └── _shared/         → unreacted scanner, sync-used, pipeline status
 ├── .claude/skills/
 │   ├── onboard/         → interactive setup, walks you through positioning + configs
 │   ├── tweet-scorer/    → scoring criteria for tweets
 │   ├── reddit-scorer/   → scoring criteria for Reddit threads
-│   └── news-scorer/     → scoring criteria for RSS articles
-├── positioning.example.md   → fill this in once, the scorers load it every run
-└── inbox/                   → CSVs + scored markdown briefs, gitignored
+│   ├── news-scorer/     → scoring criteria for RSS articles
+│   ├── topic-generator/ → scans inbox, proposes content ideas with format + angle
+│   └── linkedin-writer/ → writes LinkedIn posts with hook development + quality checks
+│       └── _reference/  → hooks, storytelling craft, LinkedIn platform essentials
+├── docs/                → content strategy, formats, setup guide
+├── positioning.example.md   → fill this in once, skills load it every run
+├── inbox/                   → CSVs + scored markdown briefs, gitignored
+└── content/                 → your written posts, gitignored (except TEMPLATE.md)
 ```
 
 ## How it works
@@ -59,15 +65,37 @@ Each evaluator is a TypeScript orchestrator that:
 
 **No API tokens consumed.** `claude -p` runs through your local Claude Code subscription, so you can score hundreds of items per week at zero marginal cost.
 
-### Stage 3: You pick
+### Stage 3: Topic Generation
 
-You open `inbox/<source>/` and see a folder of markdown briefs sorted by score. Each one has a context note, a content idea, and a list of reaction angles. Pick one, write the post, set `reaction_written: true` in the frontmatter (or use `npm run unreacted-<source>` to see what's still open).
+```bash
+# Inside Claude Code:
+"Themen vorschlagen"    # or: "give me topic ideas"
+```
+
+The `topic-generator` skill scans your inbox for unused high-score briefs, checks format rotation against your recent posts in `content/`, and presents 5-10 topic proposals with a hook seed, format recommendation, funnel stage, and source reference.
+
+### Stage 4: Writing
+
+```bash
+# Inside Claude Code:
+"Schreib einen Post zu Topic 3"    # or: "write a post about [topic]"
+```
+
+The `linkedin-writer` skill takes a topic (from the generator or from you directly), develops 3-5 hook variants, writes the full post using your `positioning.md` for tone of voice, runs quality checks, and saves to `content/<date>-<slug>/post.md`.
+
+After writing, source briefs are marked as used. Run `npm run sync-used-apply` to sync, or `npm run status` for a pipeline overview.
+
+### Browsing the inbox
+
+```bash
+npm run unreacted-twitter     # or: unreacted-reddit, unreacted-rss
+```
+
+Lists briefs you haven't seen yet, sorted by score. After printing, items are marked as seen (via `briefed_at` in frontmatter) so they don't re-appear. Use `--peek` to browse without marking.
 
 ## Setup
 
 ```bash
-git clone https://github.com/silas-automatework/claude-content
-cd claude-content
 npm install
 ```
 
@@ -115,4 +143,4 @@ Pipelines without the scoring layer are just a fancier RSS reader. The real valu
 
 ## Who built this
 
-Built by [Silas Schüttel](https://automatework.de). I run an AI & automation consultancy and use this exact system (with my own positioning) to source the content for my own LinkedIn presence. If you build something useful with it, I'd love to hear about it.
+Built by [Silas Schüttel](https://automatework.de).

@@ -4,11 +4,17 @@
  * Scans an inbox subdirectory for markdown briefs with `reaction_written: false`
  * and prints a sorted summary (highest score first).
  *
+ * By default, briefs that have already been printed in a previous run are
+ * filtered out (tracked via `briefed_at` in the frontmatter). After printing,
+ * the shown briefs are marked with today's date so they won't re-appear next
+ * run. Use `--peek` to see everything without mutating frontmatter.
+ *
  * Usage:
  *   tsx pipelines/_shared/unreacted.ts twitter
  *   tsx pipelines/_shared/unreacted.ts reddit
  *   tsx pipelines/_shared/unreacted.ts rss
  *   tsx pipelines/_shared/unreacted.ts twitter --json
+ *   tsx pipelines/_shared/unreacted.ts rss --peek   # no filter, no marking
  */
 
 import * as fs from 'fs';
@@ -21,9 +27,10 @@ type Source = typeof sources[number];
 const args = process.argv.slice(2);
 const source = args.find(a => sources.includes(a as Source)) as Source | undefined;
 const jsonOutput = args.includes('--json');
+const peek = args.includes('--peek');
 
 if (!source) {
-  console.error(`Usage: tsx pipelines/_shared/unreacted.ts <twitter|reddit|rss> [--json]`);
+  console.error(`Usage: tsx pipelines/_shared/unreacted.ts <twitter|reddit|rss> [--json] [--peek]`);
   process.exit(1);
 }
 
@@ -60,6 +67,7 @@ function scanUnreacted(): UnreactedBrief[] {
 
     if (data['reaction_written'] === true) continue;
     if (data['status'] === 'used') continue;
+    if (!peek && data['briefed_at']) continue;
 
     const score = typeof data['score'] === 'number'
       ? data['score']
@@ -84,6 +92,17 @@ function scanUnreacted(): UnreactedBrief[] {
   }
 
   return unreacted;
+}
+
+function markBriefed(briefs: UnreactedBrief[]): void {
+  const today = new Date().toISOString().split('T')[0];
+  for (const brief of briefs) {
+    const filepath = path.join(SOURCE_DIR, brief.file);
+    const content = fs.readFileSync(filepath, 'utf-8');
+    const parsed = matter(content);
+    parsed.data['briefed_at'] = today;
+    fs.writeFileSync(filepath, matter.stringify(parsed.content, parsed.data), 'utf-8');
+  }
 }
 
 function printSummary(briefs: UnreactedBrief[]): void {
@@ -119,3 +138,6 @@ function printSummary(briefs: UnreactedBrief[]): void {
 
 const briefs = scanUnreacted();
 printSummary(briefs);
+if (!peek && briefs.length > 0) {
+  markBriefed(briefs);
+}

@@ -5,8 +5,6 @@ Five minutes to a working pipeline. Maybe ten if you take `positioning.md` serio
 ## The fast path: let the onboard skill do it
 
 ```bash
-git clone https://github.com/silas-automatework/claude-content
-cd claude-content
 npm install
 claude
 ```
@@ -17,15 +15,7 @@ The skill interviews you about your positioning, suggests subreddits and RSS fee
 
 If you'd rather do it manually, read on.
 
-## 1. Install
-
-```bash
-git clone https://github.com/silas-automatework/claude-content
-cd claude-content
-npm install
-```
-
-## 2. Configure your positioning (the most important step)
+## 1. Configure your positioning (the most important step)
 
 ```bash
 cp positioning.example.md positioning.md
@@ -35,7 +25,7 @@ Open `positioning.md` and fill it in. **Be specific.** "B2B founders" is too vag
 
 The evaluators load this file every time they run. Vague positioning = vague scoring = the same overwhelm you're trying to escape.
 
-## 3. Configure each pipeline
+## 2. Configure each pipeline
 
 ### Twitter
 
@@ -69,7 +59,7 @@ cp pipelines/rss/config.example.json pipelines/rss/config.json
 
 No keys needed. The included examples are decent starters for tech/AI; replace with your own.
 
-## 4. Collect
+## 3. Collect
 
 ```bash
 npm run twitter-feed     # or: reddit-feed, rss-feed
@@ -78,7 +68,7 @@ npm run collect-all      # all three
 
 Each run appends new items to `inbox/<source>/feed.csv` and skips duplicates. This stage is just HTTP, no Claude involved.
 
-## 5. Evaluate
+## 4. Evaluate
 
 You need [Claude Code](https://docs.claude.com/claude-code) installed and signed in.
 
@@ -105,7 +95,7 @@ Default thresholds (override via env var):
 - Reddit: `SCORE_THRESHOLD_REDDIT=7`
 - RSS: `SCORE_THRESHOLD_RSS=8`
 
-## 6. Browse the briefs
+## 5. Browse the briefs
 
 ```bash
 npm run unreacted-twitter     # or: unreacted-reddit, unreacted-rss
@@ -113,7 +103,65 @@ npm run unreacted-twitter     # or: unreacted-reddit, unreacted-rss
 
 Lists every brief in the inbox where `reaction_written: false`, sorted by score, with the body of the brief. Pick one, write a post, then either delete the brief or set `reaction_written: true` in the frontmatter.
 
-## 7. Automate it (optional)
+Briefs you've already seen are filtered out on subsequent runs (tracked via `briefed_at` in the frontmatter — the scanner stamps it after printing). To see everything without mutating anything, pass `--peek`. To resurface a brief, delete its `briefed_at` field.
+
+## 6. Topics generieren
+
+Öffne Claude Code im Repo und sage:
+
+```
+Themen vorschlagen
+```
+
+Der `topic-generator` Skill:
+1. Synchronisiert die Inbox (`npm run sync-used --apply`)
+2. Scannt alle Inbox-Ordner nach ungenutzten High-Score-Briefs
+3. Prüft deine letzten Posts in `content/` für Format-Rotation
+4. Präsentiert 5-10 Topic-Vorschläge mit Hook-Idee, Format, Funnel-Stufe und Source
+
+Du wählst einen Topic, der Skill übergibt an den `linkedin-writer`.
+
+## 7. Post schreiben
+
+Du kannst den Writer direkt oder über den Topic-Generator aufrufen:
+
+```
+Schreib einen Post zu [Topic]
+Mach was aus inbox/reddit/2026-01-25-file.md
+```
+
+Der `linkedin-writer` Skill:
+1. Lädt `positioning.md` für deinen Tone of Voice
+2. Bestimmt das Format (Story, Framework, Contrarian Take, etc.)
+3. Entwickelt 3-5 Hook-Varianten, du wählst
+4. Schreibt den kompletten Post mit Quality-Check
+5. Speichert nach `content/<date>-<slug>/post.md`
+
+Die Reference-Docs unter `.claude/skills/linkedin-writer/_reference/` enthalten Frameworks für Hooks, Storytelling und LinkedIn-Plattform-Wissen. Der Skill lädt sie automatisch.
+
+## 8. Pipeline-Status
+
+```bash
+npm run status            # Überblick: Inbox-Briefs, Drafts, Empfehlung
+npm run sync-used         # Dry-Run: was würde als used markiert
+npm run sync-used-apply   # Inbox-Briefs die in Posts verwendet wurden markieren
+```
+
+## 9. Content organisieren
+
+Posts werden gespeichert in:
+```
+content/
+  2026-04-15-hook-idee/
+    post.md               # Draft mit Frontmatter
+  published/              # Fertige Posts hierhin verschieben
+```
+
+Die Frontmatter-Felder (`status`, `source_files`, `published_at`) steuern den Lifecycle. `sync-used` nutzt `source_files` um Inbox-Briefs als verbraucht zu markieren.
+
+Template: `content/TEMPLATE.md`
+
+## 10. Automate it (optional)
 
 Drop the pipelines into a cron. Two-stage pattern (collect first, evaluate after a short delay) so collection doesn't block on the slower Claude calls:
 

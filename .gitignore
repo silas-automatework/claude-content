@@ -1,6 +1,8 @@
 node_modules/
 .env
 inbox/
+content/
+!content/TEMPLATE.md
 positioning.md
 pipelines/twitter/prompt.txt
 pipelines/reddit/config.json

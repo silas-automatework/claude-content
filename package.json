@@ -16,7 +16,10 @@
     "unreacted-rss": "tsx pipelines/_shared/unreacted.ts rss",
     "collect-all": "npm run twitter-feed && npm run reddit-feed && npm run rss-feed",
     "evaluate-all": "npm run evaluate-twitter && npm run evaluate-reddit && npm run evaluate-rss",
-    "all": "npm run collect-all && npm run evaluate-all"
+    "all": "npm run collect-all && npm run evaluate-all",
+    "sync-used": "tsx pipelines/_shared/sync-used.ts",
+    "sync-used-apply": "tsx pipelines/_shared/sync-used.ts --apply",
+    "status": "tsx pipelines/_shared/status.ts"
   },
   "dependencies": {
     "dotenv": "^17.0.0",
