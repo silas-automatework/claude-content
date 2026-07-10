@@ -31,13 +31,14 @@ The evaluators load this file every time they run. Vague positioning = vague sco
 
 ```bash
 cp .env.example .env
-# Add your XAI_API_KEY (get one at https://x.ai)
+# Add XAI_API_KEY (default source), or set TWITTER_SOURCE=xquik
+# and add XQUIK_API_KEY (get one at https://xquik.com)
 
 cp pipelines/twitter/prompt.example.txt pipelines/twitter/prompt.txt
 # Edit the prompt to describe what you want Grok to find
 ```
 
-The prompt is the only thing that controls what Twitter pulls. Treat it like a search query: be specific about topics, audience, and what you do NOT want.
+The prompt controls what Twitter pulls. For xAI it may be descriptive; for Xquik, use X search terms and operators. Be specific about topics, accounts, and exclusions.
 
 ### Reddit
 
@@ -177,7 +178,9 @@ Drop the pipelines into a cron. Two-stage pattern (collect first, evaluate after
 
 **`config.json not found`** means the same, but for Reddit or RSS.
 
-**`XAI_API_KEY not set`** means you didn't fill in `.env`. The Twitter pipeline needs a Grok API key; Reddit and RSS do not.
+**`XAI_API_KEY not set`** means the default Twitter source has no credential. Add it, or set `TWITTER_SOURCE=xquik` with `XQUIK_API_KEY`.
+
+**`Unsupported TWITTER_SOURCE`** means the value is not `xai` or `xquik`.
 
 **`positioning.md not found`** (from an evaluator) means you should copy `positioning.example.md` to `positioning.md` and fill it in. Without it, scoring is meaningless and the evaluator will refuse to run.
 

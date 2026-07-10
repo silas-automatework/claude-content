@@ -1,12 +1,11 @@
 /**
  * Twitter Feed Collector
  *
- * Uses the xAI Responses API with the x_search tool. Grok is the only model
- * with native access to live X/Twitter, so this pipeline asks Grok to find
- * posts matching a custom prompt and writes them to a local CSV.
+ * Uses the xAI Responses API by default, or Xquik when TWITTER_SOURCE=xquik.
+ * Both sources write the same local CSV contract.
  *
  * Setup:
- *   - Set XAI_API_KEY in your environment (.env)
+ *   - Set XAI_API_KEY, or XQUIK_API_KEY with TWITTER_SOURCE=xquik
  *   - Edit pipelines/twitter/prompt.txt to describe what you're looking for
  *   - Optionally set INBOX_DIR to choose where output lands (default: ./inbox)
  *
@@ -17,13 +16,17 @@ import { config as loadEnv } from 'dotenv';
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { fetchXquikPosts, type TwitterSourcePost } from './xquik';
+
 loadEnv();
 
 // === Configuration ===
 
 const XAI_API_KEY = process.env['XAI_API_KEY'];
+const XQUIK_API_KEY = process.env['XQUIK_API_KEY'];
 const API_URL = 'https://api.x.ai/v1/responses';
 const MODEL = process.env['XAI_MODEL'] || 'grok-4-1-fast';
+const TWITTER_SOURCE = process.env['TWITTER_SOURCE'] || 'xai';
 
 const INBOX_DIR = process.env['INBOX_DIR'] || path.join(process.cwd(), 'inbox');
 const TWITTER_DIR = path.join(INBOX_DIR, 'twitter');
@@ -58,13 +61,6 @@ interface XAIResponse {
       }>;
     }>;
   }>;
-}
-
-interface GrokPost {
-  url: string;
-  author: string;
-  engagement: string;
-  summary: string;
 }
 
 // === Helpers ===
@@ -124,8 +120,8 @@ function loadPrompt(): string {
   return fs.readFileSync(PROMPT_PATH, 'utf-8').trim();
 }
 
-function parseGrokResponse(response: string): GrokPost[] {
-  const posts: GrokPost[] = [];
+function parseGrokResponse(response: string): TwitterSourcePost[] {
+  const posts: TwitterSourcePost[] = [];
   const blocks = response.split('---').filter(b => b.trim());
 
   for (const block of blocks) {
@@ -184,7 +180,7 @@ function extractTextFromResponse(data: XAIResponse): { text: string; urls: strin
   return { text, urls };
 }
 
-async function callXAIAPI(): Promise<GrokPost[]> {
+async function callXAIAPI(): Promise<TwitterSourcePost[]> {
   if (!XAI_API_KEY) {
     throw new Error('XAI_API_KEY not set in .env');
   }
@@ -203,11 +199,11 @@ async function callXAIAPI(): Promise<GrokPost[]> {
       input: [{ role: 'user', content: prompt }],
       tools: [{ type: 'x_search' }],
     }),
+    signal: AbortSignal.timeout(30_000),
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`API error ${response.status}: ${errorText}`);
+    throw new Error(`xAI API error ${response.status}`);
   }
 
   const data = await response.json() as XAIResponse;
@@ -235,10 +231,21 @@ async function callXAIAPI(): Promise<GrokPost[]> {
   return posts;
 }
 
+async function collectTwitterPosts(): Promise<TwitterSourcePost[]> {
+  if (TWITTER_SOURCE === 'xai') return callXAIAPI();
+  if (TWITTER_SOURCE === 'xquik') {
+    if (!XQUIK_API_KEY) throw new Error('XQUIK_API_KEY not set in .env');
+    const query = loadPrompt();
+    console.log('Calling Xquik X search API');
+    return fetchXquikPosts(query, XQUIK_API_KEY);
+  }
+  throw new Error(`Unsupported TWITTER_SOURCE: ${TWITTER_SOURCE}`);
+}
+
 // === Main ===
 
 async function main(): Promise<void> {
-  console.log('=== Twitter Feed Collector (xAI / Grok) ===\n');
+  console.log(`=== Twitter Feed Collector (${TWITTER_SOURCE}) ===\n`);
 
   ensureCSVExists();
   const existingUrls = loadExistingUrls();
@@ -246,35 +253,35 @@ async function main(): Promise<void> {
 
   const today = getToday();
 
-  let grokPosts: GrokPost[];
+  let sourcePosts: TwitterSourcePost[];
   try {
-    grokPosts = await callXAIAPI();
-    console.log(`Grok returned ${grokPosts.length} posts`);
+    sourcePosts = await collectTwitterPosts();
+    console.log(`${TWITTER_SOURCE} returned ${sourcePosts.length} posts`);
   } catch (error) {
-    console.error('Failed to call xAI API:', error);
+    console.error('Failed to collect Twitter posts:', error);
     process.exit(1);
   }
 
   const newPosts: Post[] = [];
   let duplicateCount = 0;
 
-  for (const grokPost of grokPosts) {
-    if (existingUrls.has(grokPost.url)) {
+  for (const sourcePost of sourcePosts) {
+    if (existingUrls.has(sourcePost.url)) {
       duplicateCount++;
       continue;
     }
 
     newPosts.push({
-      url: grokPost.url,
-      author: grokPost.author,
-      engagement: grokPost.engagement,
-      summary: grokPost.summary,
+      url: sourcePost.url,
+      author: sourcePost.author,
+      engagement: sourcePost.engagement,
+      summary: sourcePost.summary,
       added: today,
       scored: 'false',
       score: '',
     });
 
-    existingUrls.add(grokPost.url);
+    existingUrls.add(sourcePost.url);
   }
 
   if (newPosts.length > 0) {

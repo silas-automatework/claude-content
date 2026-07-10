@@ -19,7 +19,9 @@
     "all": "npm run collect-all && npm run evaluate-all",
     "sync-used": "tsx pipelines/_shared/sync-used.ts",
     "sync-used-apply": "tsx pipelines/_shared/sync-used.ts --apply",
-    "status": "tsx pipelines/_shared/status.ts"
+    "status": "tsx pipelines/_shared/status.ts",
+    "test": "node --import tsx --test pipelines/**/*.test.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "dotenv": "^17.0.0",
