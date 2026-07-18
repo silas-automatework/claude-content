@@ -9,7 +9,7 @@ The collection part is easy. Anyone can build an RSS reader. The leverage is in 
 ```
 claude-content/
 ├── pipelines/
-│   ├── twitter/         → asks Grok (via xAI API) to find tweets matching your prompt
+│   ├── twitter/         → collects matching posts through xAI or Xquik
 │   ├── reddit/          → fetches curated subreddits via the public .json endpoints
 │   ├── rss/             → classic feed parser for newsletters and blogs
 │   └── _shared/         → unreacted scanner, sync-used, pipeline status
@@ -34,14 +34,14 @@ Two stages: **collection** (cheap, fast, just HTTP) and **evaluation** (Claude C
 ### Stage 1: Collection
 
 ```bash
-npm run twitter-feed     # asks Grok to find tweets via xAI API
+npm run twitter-feed     # collects matching X posts through the configured source
 npm run reddit-feed      # hits public .json endpoints of your subreddits
 npm run rss-feed         # parses your RSS/Atom feeds
 ```
 
 Each script appends new items to `inbox/<source>/feed.csv` and skips duplicates. Run them on a cron and you have a steady stream of raw material.
 
-- **Twitter** runs through Grok via the xAI Responses API with the `x_search` tool. Grok is the only model with native access to live X. You write a prompt describing what you're looking for, Grok runs the search and returns the posts.
+- **Twitter** uses Grok via the xAI Responses API by default. Set `TWITTER_SOURCE=xquik` and `XQUIK_API_KEY` to use the [Xquik X search API](https://xquik.com) instead. Both sources normalize posts into the same CSV format.
 - **Reddit** uses the public `.json` endpoints. No API key, no OAuth. Pick your subreddits in `config.json` and it fetches the top N posts per sub.
 - **RSS** is a classic XML feed parser. Drop URLs into `config.json`, get articles back.
 
@@ -108,7 +108,7 @@ The `onboard` skill walks you through positioning, picks subreddits and RSS feed
 If you'd rather set it up manually:
 
 ```bash
-cp .env.example .env                                       # add XAI_API_KEY for Twitter
+cp .env.example .env                                       # add one Twitter source credential
 cp positioning.example.md positioning.md                   # fill in your brand & audience
 cp pipelines/twitter/prompt.example.txt pipelines/twitter/prompt.txt
 cp pipelines/reddit/config.example.json pipelines/reddit/config.json
@@ -131,10 +131,12 @@ npm run unreacted-reddit  # see what's worth writing about
 
 Full setup walkthrough in [docs/setup.md](docs/setup.md).
 
+Xquik is an independent third-party service. Not affiliated with X Corp. "Twitter" and "X" are trademarks of X Corp.
+
 ## Requirements
 
 - Node.js 20+
-- An xAI API key (only for the Twitter pipeline. Reddit and RSS need nothing)
+- An xAI API key, or an Xquik API key with `TWITTER_SOURCE=xquik` (Twitter pipeline only)
 - A Claude Code subscription (the evaluators call `claude -p` headless to score, no API tokens)
 
 ## The honest part
