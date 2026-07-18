@@ -31,8 +31,40 @@ function stringValue(value: unknown): string | undefined {
 
 function countValue(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value)
-    ? value
+    ? Math.max(0, Math.trunc(value))
     : undefined;
+}
+
+interface CanonicalPost {
+  url: string;
+  username: string;
+}
+
+function canonicalPost(
+  idValue: unknown,
+  usernameValue: unknown,
+  urlValue: unknown,
+): CanonicalPost | undefined {
+  const id = stringValue(idValue);
+  const username = stringValue(usernameValue);
+  if (
+    id &&
+    /^\d+$/.test(id) &&
+    username &&
+    /^[A-Za-z0-9_]{1,15}$/.test(username)
+  ) {
+    return { url: `https://x.com/${username}/status/${id}`, username };
+  }
+
+  const explicitUrl = stringValue(urlValue);
+  const match = explicitUrl?.match(
+    /^https:\/\/(?:www\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?(?:[?#].*)?$/i,
+  );
+  if (!match?.[1] || !match[2]) return undefined;
+  return {
+    url: `https://x.com/${match[1]}/status/${match[2]}`,
+    username: match[1],
+  };
 }
 
 function engagementSummary(tweet: XquikTweet): string {
@@ -53,23 +85,13 @@ export function normalizeXquikTweet(
 ): TwitterSourcePost | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const tweet = value as XquikTweet;
-  const id = stringValue(tweet.id);
-  const username = stringValue(tweet.author?.username);
-  const explicitUrl = stringValue(tweet.url);
-  const url =
-    explicitUrl ??
-    (id && username ? `https://x.com/${username}/status/${id}` : undefined);
-  if (!url) return undefined;
+  const post = canonicalPost(tweet.id, tweet.author?.username, tweet.url);
+  if (!post) return undefined;
 
-  const authorName = stringValue(tweet.author?.name);
   const text = stringValue(tweet.text) ?? '';
   return {
-    url,
-    author: username
-      ? username.startsWith('@')
-        ? username
-        : `@${username}`
-      : (authorName ?? 'unknown'),
+    url: post.url,
+    author: `@${post.username}`,
     engagement: engagementSummary(tweet),
     summary: text.replace(/\s+/g, ' '),
   };
@@ -80,13 +102,18 @@ export async function fetchXquikPosts(
   apiKey: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<TwitterSourcePost[]> {
+  const normalizedQuery = query.trim();
+  if (!normalizedQuery) throw new Error('Xquik search query is empty');
+  const normalizedApiKey = apiKey.trim();
+  if (!normalizedApiKey) throw new Error('Xquik API key is empty');
+
   const url = new URL('https://xquik.com/api/v1/x/tweets/search');
-  url.searchParams.set('q', query);
+  url.searchParams.set('q', normalizedQuery);
   url.searchParams.set('queryType', 'Latest');
   url.searchParams.set('limit', '100');
 
   const response = await fetchImpl(url, {
-    headers: { 'x-api-key': apiKey },
+    headers: { 'x-api-key': normalizedApiKey },
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) {

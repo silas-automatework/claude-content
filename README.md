@@ -131,6 +131,8 @@ npm run unreacted-reddit  # see what's worth writing about
 
 Full setup walkthrough in [docs/setup.md](docs/setup.md).
 
+Xquik is an independent third-party service. Not affiliated with X Corp. "Twitter" and "X" are trademarks of X Corp.
+
 ## Requirements
 
 - Node.js 20+

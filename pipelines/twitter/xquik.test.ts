@@ -23,7 +23,34 @@ test('normalizes an Xquik tweet into the existing CSV shape', () => {
 
 test('drops tweets without a direct or reconstructable URL', () => {
   assert.equal(normalizeXquikTweet({ text: 'missing provenance' }), undefined);
+  assert.equal(
+    normalizeXquikTweet({
+      id: '../admin',
+      text: 'invalid identity',
+      author: { username: 'bad/name' },
+      url: 'https://example.com/not-x',
+    }),
+    undefined,
+  );
   assert.equal(normalizeXquikTweet(null), undefined);
+});
+
+test('canonicalizes explicit X URLs and engagement counts', () => {
+  assert.deepEqual(
+    normalizeXquikTweet({
+      text: 'Question',
+      url: 'https://twitter.com/builder/status/456?ref=feed',
+      author: { name: 'Builder' },
+      likeCount: -3,
+      replyCount: 2.9,
+    }),
+    {
+      url: 'https://x.com/builder/status/456',
+      author: '@builder',
+      engagement: '0 likes, 2 replies',
+      summary: 'Question',
+    },
+  );
 });
 
 test('fetches latest Xquik results with the API key', async () => {
@@ -53,6 +80,22 @@ test('fetches latest Xquik results with the API key', async () => {
   assert.match(requestedUrl, /q=AI\+agents/);
   assert.match(requestedUrl, /queryType=Latest/);
   assert.equal(posts.length, 1);
+});
+
+test('rejects empty configuration before making a request', async () => {
+  let requestCount = 0;
+  const fetchImpl: typeof fetch = async () => {
+    requestCount++;
+    return new Response('{}');
+  };
+
+  await assert.rejects(() => fetchXquikPosts('  ', 'key', fetchImpl), {
+    message: 'Xquik search query is empty',
+  });
+  await assert.rejects(() => fetchXquikPosts('AI', '  ', fetchImpl), {
+    message: 'Xquik API key is empty',
+  });
+  assert.equal(requestCount, 0);
 });
 
 test('reports HTTP failures without echoing response content', async () => {
